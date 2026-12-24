@@ -1,0 +1,249 @@
+/* The panel occupies a separate column so React Flow measures the usable canvas. */
+main:has(> .path-panel) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--path-width);
+  grid-template-rows: var(--toolbar) minmax(0, 1fr);
+}
+.utilities button[aria-expanded="true"] {
+  background: var(--tint);
+}
+.utilities button:hover {
+  background: var(--border);
+}
+
+.react-flow__node.on-path .block[data-author] {
+  border-color: var(--accent);
+}
+.react-flow__edge.on-path {
+  --xy-edge-stroke: var(--accent);
+  --xy-edge-stroke-width: clamp(var(--preview-stroke), var(--overview-width), var(--space-2));
+}
+.react-flow__edge.on-path.selectable:focus:not(.selected) .react-flow__edge-path {
+  stroke: var(--accent);
+}
+[data-dim="true"]
+  :is(.react-flow__node, .react-flow__edge):not(.on-path, :has(.branch-button:focus)) {
+  opacity: var(--dimmed);
+}
+
+.path-panel {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  width: var(--path-width);
+  border-right: 0;
+  border-left: thin solid var(--hairline);
+}
+.path-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  height: var(--toolbar);
+  padding-inline: var(--path-inset);
+  border-bottom: thin solid var(--hairline);
+  -webkit-app-region: drag;
+}
+.path-header strong,
+.path-text strong {
+  font-weight: 600;
+}
+.board-instructions {
+  flex: none;
+  padding: var(--space-5) var(--path-inset);
+  border-bottom: thin solid var(--hairline);
+}
+.board-instructions > div,
+.path-summary,
+.path-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.board-instructions > div {
+  height: var(--block-line);
+  margin-bottom: var(--space-3);
+}
+.board-instructions label,
+.path-summary strong {
+  font-weight: 600;
+}
+.clear-instructions {
+  color: var(--accent);
+  font: 500 var(--hint) var(--sans);
+  height: 100%;
+}
+/* The block editor grows with its content. This editor must leave the path
+   and the copy action usable even for a long prompt at minimum height. */
+.board-instructions textarea {
+  field-sizing: fixed;
+  height: var(--instructions-height);
+  padding: var(--space-4) var(--space-5);
+  border: thin solid var(--key-border);
+  border-radius: var(--radius);
+  background: var(--fill);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font: var(--title) / var(--block-line) var(--sans);
+}
+.board-instructions textarea::placeholder {
+  color: var(--muted);
+}
+.board-instructions textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 var(--space-2) var(--halo);
+}
+.board-instructions span {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--secondary);
+  font: var(--hint) / var(--space-8) var(--sans);
+}
+.path-summary {
+  flex: none;
+  height: var(--path-heading);
+  padding: var(--space-3) var(--path-inset) 0;
+}
+.path-summary span,
+.path-footer span {
+  color: var(--muted);
+  font: var(--label) / var(--title) var(--mono);
+}
+.path-list,
+.path-empty {
+  margin: 0;
+  padding: var(--path-inset);
+  color: var(--secondary);
+  line-height: var(--block-line);
+}
+.path-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  min-height: var(--path-list-min);
+  padding-block: var(--space-3);
+  container: path-list / size;
+}
+.path-list li + li {
+  margin-top: var(--message-gap);
+}
+.path-message {
+  width: 100%;
+  align-items: start;
+  flex-direction: column;
+  gap: var(--path-label-gap, var(--space-3));
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--text);
+  font: var(--title) / var(--block-line) var(--sans);
+}
+.path-message .agent {
+  color: var(--muted);
+  margin: 0;
+}
+.path-message[aria-current] {
+  border-left: var(--space-1) solid var(--accent);
+  padding-left: var(--space-6);
+}
+.path-message[aria-current] .agent,
+.path-message:hover .agent {
+  color: var(--accent);
+}
+.path-text:empty {
+  display: none;
+}
+.path-text[data-author="ai"] {
+  color: var(--control);
+}
+.path-text strong {
+  color: var(--text);
+}
+.path-files {
+  color: var(--secondary);
+  font: var(--hint) / var(--space-8) var(--mono);
+}
+.path-footer {
+  flex: none;
+  padding-inline: var(--path-inset);
+  height: var(--footer);
+  border-top: thin solid var(--hairline);
+}
+.copy-path {
+  height: 100%;
+  gap: var(--space-4);
+}
+.clear-instructions:hover,
+.copy-path:hover {
+  text-decoration: underline;
+}
+
+/* The same controls appear on an isolated arrow or above its destination
+   in the scrollable path. They never contribute to canvas measurements. */
+.arrow-inspector {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  width: min(var(--path-width), 100% - 2 * var(--space-6));
+  box-shadow: 0 var(--space-2) var(--space-8) var(--shadow);
+}
+.answer-scope {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5);
+  border: thin solid var(--border);
+  border-radius: var(--radius);
+  background: var(--fill);
+  font: var(--hint) / var(--space-8) var(--sans);
+}
+.path-list .answer-scope {
+  margin-bottom: var(--space-6);
+}
+.scope-source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+}
+.scope-source strong {
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.scope-source span {
+  flex: none;
+  color: var(--accent);
+  font: var(--label) var(--mono);
+}
+.scope-options {
+  display: flex;
+  margin-block: var(--space-4);
+  padding: var(--space-1);
+  background: var(--ground);
+  border-radius: var(--radius);
+}
+.answer-scope .scope-options button {
+  flex: 1;
+  justify-content: center;
+  min-height: var(--tool);
+  border-radius: var(--block-radius);
+}
+.scope-options button:hover {
+  background: var(--border);
+}
+.scope-options button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 500;
+}
+.answer-scope p {
+  margin: 0;
+  color: var(--secondary);
+}
+.react-flow__edge .react-flow__edge-text {
+  fill: var(--accent);
+  font: 500 var(--hint) var(--sans);
+}
+.react-flow__edge .react-flow__edge-textbg {
+  fill: var(--ground);
+}

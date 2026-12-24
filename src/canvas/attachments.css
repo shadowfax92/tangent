@@ -1,0 +1,171 @@
+/* An image block's caption belongs to the measured node, so outgoing
+   arrows and Tab-created children always clear the filename. */
+.block[data-image="true"] {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.block[data-image="true"][data-selected="true"] {
+  border-color: var(--accent);
+}
+[data-image="true"] > img,
+.missing-image {
+  display: block;
+  width: 100%;
+  border-radius: var(--block-radius);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 var(--unit) var(--border);
+}
+.block[data-image="true"] .agent {
+  padding: var(--space-4);
+}
+.missing-image {
+  padding: var(--space-6);
+  font: var(--hint) var(--sans);
+  color: var(--secondary);
+}
+.caption {
+  max-width: 100%;
+  margin-top: var(--space-4);
+  color: var(--secondary);
+  font: var(--hint) / var(--icon) var(--mono);
+}
+.caption span,
+.file-name,
+.file-type,
+.preview h3 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.resize-image:enabled {
+  position: absolute;
+  right: calc(-1 * var(--space-3));
+  bottom: calc(-1 * var(--space-3));
+  width: var(--space-6);
+  height: var(--space-6);
+  background: var(--ground);
+  border: var(--space-1) solid var(--accent);
+  border-radius: var(--space-1);
+  cursor: nwse-resize;
+  touch-action: none;
+  visibility: hidden;
+}
+[data-tool="select"] .block:is(:hover, [data-selected="true"]) .resize-image {
+  visibility: visible;
+}
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: var(--space-2) var(--space-8);
+  border-top: thin solid var(--border);
+  min-height: var(--strip-height);
+  gap: var(--space-2) var(--space-7);
+  margin: var(--space-6) calc(-1 * var(--space-8)) calc(-1 * var(--space-6));
+  font: var(--hint) / var(--icon) var(--mono);
+}
+.block[data-author="ai"] .attachments {
+  margin-block: var(--space-7) calc(-1 * var(--space-7));
+}
+.attachment,
+.attachment button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.attachment button + button {
+  font-size: var(--body);
+  flex-shrink: 0;
+  width: var(--icon);
+  justify-content: center;
+}
+.attachment img,
+.attachment .thumbnail {
+  height: var(--thumbnail);
+  width: var(--thumbnail);
+  border-radius: var(--space-1);
+  object-fit: cover;
+}
+.file-type {
+  max-width: 7ch;
+  text-transform: uppercase;
+  color: var(--secondary);
+  flex-shrink: 0;
+  font-size: var(--shortcut);
+  padding: var(--unit) var(--space-2);
+  border: thin solid var(--key-border);
+  border-radius: var(--block-radius);
+}
+.preview[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--preview-width), calc(100vw - var(--sidebar) - var(--column-gap)));
+  max-height: var(--preview-height);
+  left: var(--sidebar);
+  box-shadow: 0 var(--space-8) var(--column-gap) var(--shadow);
+}
+/* Image previews center on the whole window, independent of the board
+   sidebar and Path panel. Document previews stay aligned to the canvas. */
+.preview[open]:has(.preview-content > img) {
+  left: 0;
+  width: var(--image-preview-width);
+  height: var(--image-preview-height);
+  max-height: none;
+}
+.preview form {
+  flex-shrink: 0;
+  gap: var(--space-8);
+  margin-bottom: var(--space-6);
+}
+.preview form button {
+  flex-shrink: 0;
+}
+.preview h3 {
+  margin-right: auto;
+  font: 500 var(--type) var(--mono);
+}
+.preview-content {
+  overflow: auto;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.preview-content:has(> img) {
+  flex: 1;
+}
+.preview-content > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.preview iframe {
+  display: block;
+  width: 100%;
+  height: calc(var(--preview-height) - var(--toolbar) - var(--column-gap));
+  border: none;
+  background: var(--paper);
+  color-scheme: light;
+}
+.preview .markdown {
+  font: var(--body) / 1.55 var(--sans);
+  padding: var(--space-8);
+}
+.preview .markdown > * + * {
+  margin-top: var(--space-6);
+}
+.preview .markdown h1 {
+  font-size: var(--preview-title);
+  line-height: 1.3;
+}
+.preview .markdown h2 {
+  font-size: var(--preview-heading);
+}
+.caption:hover,
+.attachment button:hover,
+.preview button:hover {
+  color: var(--text);
+  text-decoration: underline;
+}

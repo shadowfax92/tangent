@@ -1,0 +1,49 @@
+{
+  "name": "tangent",
+  "productName": "Tangent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "build/main.cjs",
+  "scripts": {
+    "dev": "npm run build && node scripts/dev.mjs",
+    "build": "vite build --base=./ --outDir build/renderer && esbuild src/main.ts src/bridge/preload.ts --bundle --platform=node --target=node22 --external:electron --external:acpx --external:@agentclientprotocol/claude-agent-acp --outdir=build --outbase=src --out-extension:.js=.cjs && cp src/runner/preamble.md build/preamble.md",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src tests scripts playwright.config.ts",
+    "test": "vitest run tests/module",
+    "test:e2e": "npm run build && playwright test",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e",
+    "fixture:large": "esbuild scripts/large-board.ts --bundle --platform=node --outfile=node_modules/.cache/tangent/large-board.cjs && node node_modules/.cache/tangent/large-board.cjs",
+    "smoke:agents": "esbuild scripts/smoke.ts --bundle --platform=node --target=node22 --packages=external --outfile=node_modules/.cache/tangent-smoke.cjs && node node_modules/.cache/tangent-smoke.cjs",
+    "dist": "npm run build && node scripts/dist.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@dagrejs/dagre": "3.1.5",
+    "@electron/packager": "20.3.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@playwright/test": "1.66.1",
+    "@types/mime-types": "3.0.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@xyflow/react": "13.1.0",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "mime-types": "3.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.100.0",
+    "@agentclientprotocol/codex-acp": "2.16.1",
+    "acpx": "0.27.1"
+  }
+}

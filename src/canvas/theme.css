@@ -1,0 +1,465 @@
+/* The document and each swatch own a complete palette. Candidate colors
+   stay inside the swatch, leaving labels and checks in the active theme.
+   Adapted palette sources and MIT notices are in assets/themes. */
+[data-palette="light"] {
+  --ground: #ffffff;
+  --chrome: #f6f6f6;
+  --fill: #f4f4f4;
+  --active-row: #e8e8e8;
+  --hairline: #e2e2e2;
+  --border: #e0e0e0;
+  --key-border: #d9d9d9;
+  --owner-border: #818181;
+  --text: #111111;
+  --control: #333333;
+  --secondary: #555555;
+  --muted: #656565;
+  --arrow: #7b7b7b;
+  --dot: #d6d6d6;
+  --accent: #1f4fd8;
+  --tint: #e9eefc;
+  --claude: #a6471c;
+  --codex: #006d63;
+  --agy: #7241aa;
+  --danger: #b02b39;
+  --code: #364368;
+  --map-node: #737373;
+}
+[data-palette="dark"] {
+  --ground: #0b0b0c;
+  --chrome: #111214;
+  --fill: #18191c;
+  --active-row: #1d1e22;
+  --hairline: #26282c;
+  --border: #2b2d31;
+  --key-border: #3a3c42;
+  --owner-border: #696d76;
+  --text: #f2f2f0;
+  --control: #c9cbd0;
+  --secondary: #a3a6ad;
+  --muted: #8a8d94;
+  --arrow: #70747c;
+  --dot: #2a2b30;
+  --accent: #ffb000;
+  --tint: #2a2210;
+  --claude: #f6a680;
+  --codex: #6cd2c0;
+  --agy: #c0a8ff;
+  --danger: #ff8994;
+  --code: #cad8ff;
+  --map-node: #737680;
+}
+[data-palette="catppuccin-latte"] {
+  --ground: #eff1f5;
+  --chrome: #e6e9ef;
+  --fill: #fafbfe;
+  --active-row: #d5daea;
+  --hairline: #d2d7e2;
+  --border: #ccd0da;
+  --key-border: #bcc0cc;
+  --owner-border: #74788b;
+  --text: #393b52;
+  --control: #494c65;
+  --secondary: #52556e;
+  --muted: #565972;
+  --arrow: #71758c;
+  --dot: #c5c9d7;
+  --accent: #702dc1;
+  --tint: #e1d6f6;
+  --claude: #b1490f;
+  --codex: #146f78;
+  --agy: #2455b9;
+  --danger: #b60d37;
+  --code: #5d3099;
+  --map-node: #696c80;
+}
+[data-palette="flexoki-light"] {
+  --ground: #fffcf0;
+  --chrome: #f2f0e5;
+  --fill: #f8f6ec;
+  --active-row: #e6e4d9;
+  --hairline: #e6e4d9;
+  --border: #dad8ce;
+  --key-border: #cecdc3;
+  --owner-border: #808079;
+  --text: #100f0f;
+  --control: #343331;
+  --secondary: #494844;
+  --muted: #605e59;
+  --arrow: #807e77;
+  --dot: #dad8ce;
+  --accent: #16645f;
+  --tint: #dcece5;
+  --claude: #9d4310;
+  --codex: #205ea6;
+  --agy: #5e409d;
+  --danger: #af3029;
+  --code: #7b3914;
+  --map-node: #727169;
+}
+[data-palette="catppuccin-mocha"] {
+  --ground: #1e1e2e;
+  --chrome: #181825;
+  --fill: #28283b;
+  --active-row: #313244;
+  --hairline: #35364b;
+  --border: #414359;
+  --key-border: #585b70;
+  --owner-border: #787d96;
+  --text: #cdd6f4;
+  --control: #c3cbe6;
+  --secondary: #b1b9d5;
+  --muted: #a1a9c5;
+  --arrow: #8188a2;
+  --dot: #393b53;
+  --accent: #cba6f7;
+  --tint: #382e50;
+  --claude: #fab387;
+  --codex: #94e2d5;
+  --agy: #89b4fa;
+  --danger: #f38ba8;
+  --code: #b4befe;
+  --map-node: #8086a0;
+}
+[data-palette="nord"] {
+  --ground: #2e3440;
+  --chrome: #272d38;
+  --fill: #3b4252;
+  --active-row: #414a5b;
+  --hairline: #434c5e;
+  --border: #4c566a;
+  --key-border: #5c687e;
+  --owner-border: #8796ad;
+  --text: #eceff4;
+  --control: #e5e9f0;
+  --secondary: #d8dee9;
+  --muted: #bfcad9;
+  --arrow: #92a0b6;
+  --dot: #485064;
+  --accent: #98dae6;
+  --tint: #344e5d;
+  --claude: #ebcb8b;
+  --codex: #a3be8c;
+  --agy: #d9a8cf;
+  --danger: #ffa5ad;
+  --code: #b6e9f3;
+  --map-node: #8d9eb6;
+}
+[data-palette="flexoki-dark"] {
+  --ground: #100f0f;
+  --chrome: #1c1b1a;
+  --fill: #222120;
+  --active-row: #30302d;
+  --hairline: #302f2d;
+  --border: #3d3b38;
+  --key-border: #575653;
+  --owner-border: #76736e;
+  --text: #e6e4d9;
+  --control: #cecdc3;
+  --secondary: #b7b5ac;
+  --muted: #a6a49e;
+  --arrow: #878580;
+  --dot: #33312f;
+  --accent: #eca35f;
+  --tint: #38291d;
+  --claude: #dfb431;
+  --codex: #5abdac;
+  --agy: #a699d0;
+  --danger: #f9897a;
+  --code: #bbdc9b;
+  --map-node: #82807a;
+}
+
+:root {
+  color-scheme: dark;
+  --halo: color-mix(in srgb, var(--accent) 20%, transparent);
+  --selection-fill: color-mix(in srgb, var(--accent) 6%, transparent);
+  --selected-ring: 0 0 0 var(--unit) var(--accent), 0 0 0 5px var(--halo);
+  --tools-fill: var(--fill);
+  --help-fill: transparent;
+  --compact-ink: var(--control);
+  --map-mask: color-mix(in srgb, var(--chrome) 16%, transparent);
+  --map-width: 176px;
+  --map-height: 108px;
+  --group-inset: var(--space-6);
+  --card-width: 230px;
+  --card-height: 60px;
+  --compact-card-width: 400px;
+  --compact-card-height: 68px;
+  --branch-size: 24px;
+  --branch-mini: 8px;
+  --branch-symbol: 17px;
+  --collapse-width: 200px;
+  --collapse-button: 24px;
+  --collapse-offset: 22px;
+  --collapse-clearance: 42px;
+  --zoom-width: 144px;
+  --compact-size: 22px;
+  --compact-max: 32px;
+  --compact-line: 28px;
+  --compact-height: 48px;
+  --compact-answer: 88px;
+
+  --sans: "Geist Variable", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", monospace;
+  --sidebar: 216px;
+  --path-width: 288px;
+  --path-inset: 20px;
+  --instructions-height: 78px;
+  --path-heading: 32px;
+  --path-list-min: 88px;
+  --message-gap: 22px;
+  /* Off-path labels remain readable while the selected path stands out. */
+  --dimmed: 0.88;
+  --disabled: 0.58;
+  --settings-width: 248px;
+  --shadow: #0003;
+  --toolbar: 48px;
+  --footer: 44px;
+  --row: 30px;
+  --tool: 28px;
+  --icon: 16px;
+  --key: 20px;
+  --block-width: 264px;
+  --answer-image: 126px;
+  --run-height: 112px;
+  --run-stop: 18px;
+  --unread: 7px;
+  --run-overlay: 1100;
+  --block-radius: 4px;
+  --block-height: 46px;
+  --block-line: 20px;
+  --agent-line: 19px;
+  --mark: 9px;
+  --port: 10px;
+  --arrow-stroke: 1.5px;
+  --overview-stroke: 1.2px;
+  --preview-stroke: 1.75px;
+  --column-gap: 32px;
+  --row-gap: 46px;
+  --sheet-width: 344px;
+  --agents-max-width: 95vw;
+  --agents-max-height: 94vh;
+  --agents-width: 660px;
+  --agent-name-width: 86px;
+  --model-button: 112px;
+  --model-details: 360px;
+  --forecast-width: 310px;
+  --preview-width: 720px;
+  --preview-height: 78vh;
+  --image-preview-width: 80vw;
+  --image-preview-height: 80vh;
+  --preview-title: 24px;
+  --preview-heading: 18px;
+  --image-min-width: 96px;
+  --thumbnail: 24px;
+  --strip-height: 36px;
+  --paper: #fff;
+  --drag-hint-width: 138px;
+  --drag-hint-height: 26px;
+  --visible-lines: 12;
+  --table-cell-min: 8ch;
+  --grid: 20px;
+  --tool-width: 46px;
+  --sidebar-inset: 18px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --unit: 1px;
+  --radius: 6px;
+  --hint: 12px;
+  --label: 11px;
+  --type: 13px;
+  --title: 14px;
+  --body: 15px;
+  --shortcut: 10px;
+}
+
+:root[data-base="light"] {
+  color-scheme: light;
+  --tools-fill: var(--ground);
+  --help-fill: var(--ground);
+  --shadow: #302a411a;
+}
+
+[data-agent="claude"] {
+  --agent-mark: var(--claude);
+}
+[data-agent="codex"] {
+  --agent-mark: var(--codex);
+}
+[data-agent="agy"] {
+  --agent-mark: var(--agy);
+}
+::selection {
+  color: var(--ground);
+  background: var(--accent);
+}
+
+/* Opening Path takes a column away from the header. Drop hints first,
+   then keep every action as an icon at the smallest canvas widths. */
+@container (width < 740px) {
+  .tools {
+    --tool-width: var(--tool);
+  }
+  .heading span,
+  .tools button[aria-pressed] span {
+    display: none;
+  }
+}
+@container (width < 520px) {
+  .tools button.arrange {
+    padding: 0;
+    width: var(--tool-width);
+  }
+  .tools .arrange span,
+  .tools .arrange::before {
+    display: none;
+  }
+}
+@container (width < 430px) {
+  .heading {
+    visibility: hidden;
+  }
+  header .utilities {
+    gap: var(--space-1);
+  }
+  .utilities .zoom::after {
+    display: none;
+  }
+}
+@container (width < 350px) {
+  .tools {
+    --tool-width: var(--key);
+  }
+}
+
+/* Keep the selected message and copy footer reachable with three wrapped predictions. */
+@media (max-height: 640px) {
+  .path-starts {
+    --path-starts-max: 160px;
+    --path-starts-gap: var(--space-2);
+    --path-starts-padding: var(--space-4);
+  }
+}
+@container path-list (height < 120px) {
+  .path-list li {
+    --message-gap: var(--space-4);
+    --path-label-gap: var(--space-1);
+  }
+}
+
+/* Fixed dimensions keep the check and keyboard outline independent of label
+   length. The top layer must also fit the 336px header with Path open. */
+.utilities [aria-controls="theme-menu"][aria-expanded="true"] {
+  color: var(--accent);
+}
+#theme-menu {
+  --menu-width: 256px;
+  --top: calc(var(--anchor-y) + var(--space-3));
+  position: fixed;
+  inset: auto;
+  top: var(--top);
+  left: clamp(
+    var(--header-left) +
+    5px,
+    var(--anchor-x) -
+    var(--menu-width) /
+    2,
+    var(--header-right) -
+    var(--menu-width) -
+    5px
+  );
+  width: var(--menu-width);
+  max-height: calc(100dvh - var(--top) - var(--space-4));
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  -webkit-app-region: no-drag;
+  border: thin solid var(--key-border);
+  border-radius: 10px;
+  background: var(--chrome);
+  color: var(--text);
+  font: var(--type) / 1.3 var(--sans);
+  box-shadow:
+    0 2px 6px var(--shadow),
+    0 12px 32px var(--shadow);
+}
+#theme-menu button {
+  width: 100%;
+  height: 34px;
+  padding: 0 var(--space-5) 0 var(--space-4);
+  justify-content: start;
+  gap: 11px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+#theme-menu [data-section="stock"] + [data-section="light"],
+#theme-menu [data-section="light"] + [data-section="dark"] {
+  margin-top: 9px;
+  position: relative;
+}
+#theme-menu [data-section="stock"] + [data-section="light"]::before,
+#theme-menu [data-section="light"] + [data-section="dark"]::before {
+  content: "";
+  position: absolute;
+  inset: -5px var(--space-3) auto;
+  border-top: thin solid var(--hairline);
+}
+#theme-menu button:hover {
+  background: var(--active-row);
+}
+#theme-menu button[aria-checked="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 550;
+}
+#theme-menu button:focus-visible {
+  outline: var(--space-1) solid var(--accent);
+  outline-offset: calc(-1 * var(--space-1));
+}
+#theme-menu .tick {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke-width: 2;
+  margin-left: auto;
+}
+#theme-menu small {
+  margin: 0;
+  color: var(--secondary);
+}
+#theme-menu span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 56px;
+  height: 21px;
+}
+#theme-menu [data-palette] {
+  background: var(--ground);
+  border-radius: var(--block-radius);
+  box-shadow: inset 0 0 0 var(--unit) color-mix(in srgb, var(--control) 22%, transparent);
+}
+#theme-menu i {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: 50%;
+  background: var(--accent);
+}
+#theme-menu i:nth-child(2) {
+  background: var(--claude);
+}
+#theme-menu i:nth-child(3) {
+  background: var(--codex);
+}
+#theme-menu i:nth-child(4) {
+  background: var(--agy);
+}

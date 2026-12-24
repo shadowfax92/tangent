@@ -1,0 +1,447 @@
+/* Map and selection controls use screen coordinates. Cards, labels and outlines
+   live inside React Flow's transform and follow their branch. */
+.utilities .zoom {
+  width: auto;
+  padding-inline: var(--space-3);
+}
+.utilities .zoom::after {
+  content: "";
+  height: var(--icon);
+  border-right: thin solid var(--border);
+  margin-left: var(--space-5);
+}
+.zoom-menu {
+  position: fixed;
+  inset: auto;
+  position-area: bottom;
+  margin: var(--space-2) 0 0;
+  width: var(--zoom-width);
+  padding: var(--space-2);
+  border: thin solid var(--border);
+  border-radius: var(--radius);
+  background: var(--chrome);
+  box-shadow: 0 var(--space-2) var(--space-8) var(--shadow);
+  font: var(--type) var(--sans);
+}
+.zoom-menu button {
+  width: 100%;
+  justify-content: start;
+  padding-inline: var(--space-4);
+}
+.react-flow__minimap {
+  margin: var(--space-8);
+  border-radius: var(--radius);
+  outline: thin solid var(--hairline);
+  outline-offset: calc(-1 * var(--unit));
+  overflow: hidden;
+  cursor: crosshair;
+  --xy-minimap-background-color: var(--chrome);
+  --xy-minimap-mask-background-color: var(--map-mask);
+  --xy-minimap-mask-stroke-color: var(--text);
+  --xy-minimap-node-background-color: var(--map-node);
+  --xy-minimap-node-stroke-color: transparent;
+}
+.react-flow__minimap-mask {
+  stroke-linejoin: round;
+}
+
+.block[data-compact="true"] {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  min-height: var(--compact-height);
+  padding-block: var(--space-4);
+  /* Aim for the storyboard's 11 screen pixels, with a cap so a distant
+     overview still has room for more than a single character per block. */
+  font:
+    500 clamp(var(--compact-size), calc(var(--label) / var(--zoom)), var(--compact-max)) /
+    var(--compact-line) var(--sans);
+  border-width: var(--space-1);
+  border-radius: var(--radius);
+}
+.block[data-compact="true"][data-author="ai"] {
+  align-items: start;
+  min-height: var(--compact-answer);
+  color: var(--compact-ink);
+  padding-block: var(--space-7);
+  font-weight: 400;
+}
+.block-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.block[data-compact="true"] .agent {
+  height: var(--compact-line);
+  margin: 0;
+}
+.block[data-compact="true"] .agent::before {
+  width: var(--space-7);
+  height: var(--space-7);
+}
+
+.group-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: var(--card-height);
+  padding: var(--space-5) var(--space-7);
+  border: thin solid var(--border);
+  border-radius: var(--block-radius);
+  background: var(--fill);
+  box-shadow: var(--stack);
+  --stack:
+    var(--space-2) var(--space-2) 0 calc(-1 * var(--unit)) var(--ground),
+    var(--space-2) var(--space-2) 0 var(--border);
+}
+.react-flow__node:is(.selected, .on-path) .group-card {
+  border-color: var(--accent);
+}
+.react-flow__node.selected .group-card {
+  box-shadow: var(--selected-ring), var(--stack);
+}
+.react-flow__minimap-node.frame {
+  display: none;
+}
+.react-flow__node-frame .arrow-dot {
+  pointer-events: none;
+}
+.expand-group svg {
+  width: var(--hint);
+  height: var(--hint);
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.group-card > div,
+.group-title {
+  flex: 1;
+  min-width: 0;
+}
+.group-title {
+  display: flex;
+  align-items: center;
+}
+.group-title strong {
+  font-size: var(--title);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group-card input,
+.group-header input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--fill);
+  border: thin solid var(--accent);
+  outline: none;
+}
+.rename-group {
+  margin-left: auto;
+  opacity: 0;
+}
+:where(.group-card, .group-header):hover .rename-group,
+.rename-group:focus-visible {
+  opacity: 1;
+}
+.group-status,
+.collapse-action span {
+  font: var(--label) / var(--title) var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--secondary);
+  text-transform: uppercase;
+}
+.group-status {
+  display: block;
+  margin-top: var(--space-1);
+}
+.group-card[data-compact="true"] {
+  min-height: var(--compact-card-height);
+  border-width: var(--space-1);
+  padding-inline: var(--space-6);
+}
+.group-card[data-compact="true"] :is(.group-title strong, .group-status, input) {
+  font-size: var(--compact-size);
+  line-height: var(--compact-line);
+}
+.group-card[data-compact="true"] .group-title strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.group-card[data-compact="true"] .expand-group svg {
+  width: var(--key);
+  height: var(--key);
+}
+.group-outline {
+  position: absolute;
+  pointer-events: none;
+  outline: thin dashed var(--owner-border);
+  outline-offset: var(--group-inset);
+  border-radius: var(--block-radius);
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: calc(100% + var(--space-3));
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  padding-inline: var(--space-3);
+  gap: var(--space-5);
+  background: var(--ground);
+  pointer-events: auto;
+}
+.group-header button {
+  height: var(--tool);
+  font-size: var(--hint);
+}
+:where(.group-header) button:hover,
+.rename-group:hover {
+  color: var(--text);
+}
+.selection-outline {
+  position: absolute;
+  pointer-events: none;
+  outline: thin dashed var(--accent);
+  outline-offset: var(--space-6);
+  box-shadow: 0 0 0 var(--space-6) var(--selection-fill);
+  background: var(--selection-fill);
+}
+section:has(.selection-outline) .react-flow__nodesselection-rect {
+  border: none;
+}
+.collapse-action {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
+  background: var(--fill);
+  border: thin solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--space-4) var(--space-8) var(--shadow);
+}
+.collapse-action button {
+  height: var(--collapse-button);
+  padding: 0 var(--space-5);
+  gap: var(--space-5);
+  font: 600 var(--hint) var(--sans);
+  background: var(--accent);
+  color: var(--ground);
+  border-radius: var(--block-radius);
+}
+.collapse-action button span {
+  color: inherit;
+}
+
+/* Only live nodes own a disclosure. Anchor its nearest corner and cancel
+   the viewport scale so even the overview sign has a screen-sized hit area. */
+.branch-tool {
+  position: relative;
+}
+.branch-button,
+.branch-tool {
+  --target: var(--branch-size);
+  height: var(--target);
+  border-radius: var(--block-radius);
+  color: var(--control);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 var(--unit) var(--owner-border);
+  font: 500 var(--label) / 1 var(--mono);
+}
+.branch-button {
+  position: absolute;
+  bottom: 100%;
+  right: calc(100% - var(--branch-mini) / var(--zoom));
+  transform: scale(calc(1 / var(--zoom)));
+  transform-origin: bottom right;
+  width: max-content;
+  z-index: 1;
+}
+.branch-button:is([data-corner="right"], [data-corner="after"]) {
+  right: auto;
+  left: calc(100% - var(--branch-mini) / var(--zoom));
+  transform-origin: bottom left;
+}
+.branch-button[data-corner="beside"] {
+  right: 100%;
+}
+.branch-button[data-corner="after"] {
+  left: 100%;
+}
+.branch-button:is([data-corner="beside"], [data-corner="after"]) {
+  bottom: max(calc(100% - var(--branch-mini) / var(--zoom)), calc(50% + var(--space-4)));
+}
+/* Leave the port hit radius clear on small images at the top edge. */
+.branch-button:is([data-corner="next"], [data-corner="previous"]) {
+  top: 0;
+  bottom: auto;
+  right: calc(100% + var(--space-4));
+  transform-origin: top right;
+}
+.branch-button[data-corner="next"] {
+  right: auto;
+  left: calc(100% + var(--space-4));
+  transform-origin: top left;
+}
+/* With no free corner, don't mask a neighbour or its ports. Selecting
+   the body exposes the full-size action in the canvas tools. */
+.branch-button[data-corner="blocked"] {
+  pointer-events: none;
+}
+.branch-button[aria-expanded="false"],
+.branch-tool[aria-expanded="false"] {
+  color: var(--text);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 var(--unit) var(--accent);
+}
+.branch-sign {
+  width: var(--target);
+  text-align: center;
+  font: 500 min(var(--branch-symbol), var(--target)) / 1 var(--sans);
+}
+.branch-count {
+  padding-right: var(--branch-mini);
+}
+.branch-button[data-count="left"] {
+  flex-direction: row-reverse;
+}
+.branch-button[data-count="left"] .branch-count {
+  padding: 0 0 0 var(--branch-mini);
+}
+.branch-button[data-count="none"] .branch-count {
+  display: none;
+}
+.branch-button[data-corner="above"][data-count="right"] {
+  right: auto;
+  left: calc((var(--branch-mini) - var(--target)) / var(--zoom));
+  transform-origin: bottom left;
+}
+.branch-activity {
+  color: var(--accent);
+  font-weight: bold;
+}
+[data-kind="failed"] {
+  color: var(--danger, var(--text));
+}
+:is(.branch-button, .branch-tool) .branch-activity {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: calc(-1 * var(--space-2));
+  border-radius: 50%;
+  color: var(--ground);
+  background: var(--accent);
+  width: var(--hint);
+  height: var(--hint);
+  pointer-events: none;
+}
+:is(.branch-button, .branch-tool)[data-kind="failed"] .branch-activity {
+  background: var(--danger, var(--text));
+}
+section:not([data-tool="select"]) :is(.branch-button, .branch-tools),
+section:has(.connectingfrom) :is(.branch-button, .branch-tools) {
+  display: none;
+}
+[data-overview="true"] .branch-button,
+.branch-button[data-tight="true"] {
+  --target: var(--branch-mini);
+  border-radius: var(--space-1);
+}
+[data-overview="true"] .branch-button .branch-count {
+  display: none;
+}
+/* Keep the bullet, ellipsis or exclamation separate from the plus.
+   The glyph is decorative, with exact counts in the button's name. */
+:is([data-overview="true"] .branch-button, .branch-button[data-tight="true"]) .branch-activity {
+  display: grid;
+  place-items: center;
+  width: var(--branch-mini);
+  height: var(--branch-mini);
+  font-size: var(--branch-mini);
+  top: 0;
+  right: var(--marker-right, 100%);
+}
+.branch-button[data-marker="right"] {
+  --marker-right: calc(-1 * var(--branch-mini));
+}
+/* If even two adjacent mini squares won't fit, split the existing
+   square vertically. Neither mark extends into another hit target. */
+.branch-button[data-kind][data-tight="true"][data-marker="inset"] {
+  .branch-activity {
+    right: 0;
+    transform-origin: top;
+    transform: scaleY(0.4);
+  }
+  .branch-sign {
+    transform-origin: bottom;
+    transform: scaleY(0.6);
+  }
+}
+.branch-button:is(:hover, :focus-visible),
+.branch-tool:is(:hover, :focus-visible) {
+  outline: var(--space-1) solid var(--accent);
+}
+[data-overview="true"]
+  :is(
+    .react-flow__node:hover,
+    .react-flow__nodes:not(:has(.react-flow__node:hover))
+      .react-flow__node:has(.branch-button:focus-visible),
+    .react-flow__nodes:not(
+        :has(.react-flow__node:hover, .branch-button:focus-visible, .selected ~ .selected)
+      )
+      .selected
+  )
+  .branch-button:not([data-tight="true"]) {
+  --target: var(--branch-size);
+  border-radius: var(--block-radius);
+  .branch-activity {
+    width: var(--hint);
+    height: var(--hint);
+    font-size: var(--label);
+    top: calc(-1 * var(--space-2));
+    right: calc(-1 * var(--space-2));
+  }
+  &:not([data-count="none"]) .branch-count {
+    display: block;
+  }
+}
+.branch-tools {
+  position: absolute;
+  display: flex;
+  gap: var(--space-2);
+  top: var(--space-4);
+  right: var(--space-4);
+}
+.branch-tools button:not(.branch-tool) {
+  background: var(--chrome);
+  border: thin solid var(--border);
+  border-radius: var(--block-radius);
+  padding-inline: var(--space-4);
+  font-size: var(--hint);
+}
+
+:is(.branch-button, .branch-tool):focus-visible::after {
+  content: attr(title);
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--chrome);
+  color: var(--text);
+  font: var(--hint) / 1.35 var(--sans);
+  width: max-content;
+  max-width: var(--block-width);
+  border-radius: var(--block-radius);
+  pointer-events: none;
+}
