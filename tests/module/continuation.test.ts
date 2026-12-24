@@ -144,8 +144,8 @@ test('a merge already seen by the earlier run is part of its save', () => {
   expect(plan(lost).start).toBe('fresh')
 })
 
-test('a reply under part two inherits all three parts but sends only the new suffix', () => {
-  const parts = [answer, { ...answer, id: 'two' }, { ...answer, id: 'three' }]
+test('a fork anchors on the selected part before all intervening user cards', () => {
+  const parts = [answer, { ...answer, id: 'two', text: 'Ridge' }, { ...answer, id: 'three' }]
   const outputs = parts.map(({ id, rev }) => ({ blockId: id, rev }))
   const board = parse(
     serialize({
@@ -166,6 +166,7 @@ test('a reply under part two inherits all three parts but sends only the new suf
     parentRunId: 'compare',
     forkFrom: 'save',
     messages: [
+      { id: 3, type: 'ai', message: 'Ridge' },
       { id: 4, type: 'user', message: left.text },
       { id: 5, type: 'user', message: right.text },
     ],

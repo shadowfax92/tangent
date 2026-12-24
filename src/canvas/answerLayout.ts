@@ -11,6 +11,7 @@ import {
   type Size,
   type Spacing,
 } from './arrange'
+import { savedWidths } from './cardWidth'
 import { boundsOf } from './Groups'
 import { hasRunCard, runPosition } from './placement'
 
@@ -150,14 +151,18 @@ function clearOrigin(start: Point, cards: Rect[], fixed: Rect[], spacing: Spacin
     : { x: start.x, y: start.y + drop }
 }
 
-function blockBounds(blocks: Block[], { dimensions, spacing }: LayoutMetrics) {
+function blockBounds(
+  { blocks, runs }: Pick<Board, 'blocks' | 'runs'>,
+  { dimensions, spacing }: LayoutMetrics,
+) {
+  const widthOf = savedWidths(runs, spacing)
   const boxes = new Map<string, Rect>()
   for (const block of blocks) {
     const size = dimensions.get(block.id)
     boxes.set(block.id, {
       x: block.x,
       y: block.y,
-      width: size?.width ?? block.width ?? spacing.width,
+      width: size?.width ?? widthOf(block),
       height: size?.height ?? spacing.height,
     })
   }
@@ -191,7 +196,7 @@ export function hiddenObstacles(
   layout: LayoutMetrics,
   source: { block?: string; group?: string; retry?: string },
 ) {
-  const boxes = blockBounds(board.blocks, layout)
+  const boxes = blockBounds(board, layout)
   const obstacles: Rect[] = []
   for (const [id, box] of boxes) if (id !== source.block) obstacles.push(box)
   for (const group of board.groups) {
@@ -238,7 +243,7 @@ export function placeAnswer(
   metrics: LayoutMetrics,
 ): Point[] {
   const { dimensions: sizes, spacing } = metrics
-  const boxes = blockBounds(board.blocks, metrics)
+  const boxes = blockBounds(board, metrics)
   const prompt = boxes.get(run.blockId)
   if (!prompt) throw new Error('Missing answer prompt.')
   const slot = runPosition(prompt, run, sizes.get(run.blockId)?.detail, spacing)

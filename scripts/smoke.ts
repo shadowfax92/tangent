@@ -8,7 +8,7 @@ import { agents, chooseProfile } from '../src/agents'
 import { BoardStore } from '../src/board-store'
 import { acpx } from '../src/runner/acpx'
 import type { Launch, Transport } from '../src/runner/transport'
-import { checkAnswer, type probes } from './answers'
+import { checkAnswer, type Probe, probes } from './answers'
 import { checkFlow, checkStop, probeApp } from './smoke-ui'
 import { approved, type Approved, skipReason } from './smoke-profiles'
 
@@ -68,7 +68,7 @@ async function checkFork(transport: Transport, launch: Launch) {
   )
 }
 
-async function smoke(agent: Approved, fork: boolean, probe?: keyof typeof probes) {
+async function smoke(agent: Approved, fork: boolean, probe?: Probe) {
   // An omitted profile would let chooseProfile select any healthy account.
   const profile = approved[agent]
   if (!profile) throw new Error('Missing approved Ark profile')
@@ -85,7 +85,9 @@ async function smoke(agent: Approved, fork: boolean, probe?: keyof typeof probes
     }
     const store = new BoardStore(join(root, 'boards'), () => {})
     if (probe) {
-      await checkAnswer(agent, profile, probe, store, transport)
+      const { valid, ...stats } = await checkAnswer(agent, profile, probe, store, transport)
+      console.log(valid ? 'PASS' : 'MISS', agent, profile, probe, JSON.stringify(stats))
+      if (!valid) process.exitCode = 1
       return
     }
     const cwd = store.directory(store.create().id)
@@ -148,10 +150,10 @@ async function main() {
   }
   if (mode && mode !== '--fork' && mode !== '--answers' && mode !== '--stop')
     throw new Error('Unknown mode')
-  if (
-    args.length > (mode === '--answers' ? 2 : 1) ||
-    (probe && probe !== 'plain' && probe !== 'compare')
+  const cases = (Object.keys(probes) as Probe[]).filter(
+    (kind) => probe === undefined || probe === kind,
   )
+  if (args.length > (mode === '--answers' ? 2 : 1) || !cases.length)
     throw new Error('Unknown probe')
   const selected = (Object.keys(approved) as Approved[]).filter(
     (agent) => target === undefined || target === agent,
@@ -161,8 +163,7 @@ async function main() {
     if (mode === '--stop') await probeApp(approved, [agent], checkStop)
     else if (mode !== '--answers') await smoke(agent, mode === '--fork')
     else {
-      if (!probe || probe === 'plain') await smoke(agent, false, 'plain')
-      if (!probe || probe === 'compare') await smoke(agent, false, 'compare')
+      for (const kind of cases) await smoke(agent, false, kind)
     }
   }
 }

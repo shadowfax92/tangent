@@ -27,7 +27,7 @@ import type { Board, BoardSettings, Command, FileRef } from '../board-document'
 import { ArrowLoop } from '../board-document/graph'
 import { canEditInstructions } from '../board-document/instructions'
 import { AnswerScope } from './AnswerScope'
-import { useDrawing, type Sizes } from './drawing'
+import { useDrawing, type Size, type Sizes } from './drawing'
 import {
   AnswerMeasure,
   ArrangeMeasure,
@@ -47,6 +47,7 @@ import { AnswerEdge, ArrowHeads, ArrowPreview } from './Arrows'
 import { BlockNode, type CanvasNode } from './BlockNode'
 import { Toolbar, KeyList } from './Chrome'
 import { BranchButton, useBranchLayout } from './BranchButton'
+import { savedWidths } from './cardWidth'
 import { projectBranches } from './branches'
 import { BoardHistory } from './history'
 import { useFileImports } from './imports'
@@ -139,6 +140,11 @@ function Workspace({
   const panning = useKeyPress('Space')
   const selecting = tool === 'select' && !panning
   const [sizes, setSizes] = useState<Sizes>(() => new Map())
+  const rememberSize = useCallback(
+    (id: string, size: Size) =>
+      setSizes((previous) => new Map(previous).set(id, { ...previous.get(id), ...size })),
+    [],
+  )
   const [measuring, setMeasuring] = useState<string>()
 
   const [history] = useState(
@@ -190,13 +196,14 @@ function Workspace({
       if (area) {
         const { zoom } = current.view
         const size = metrics()
+        const width = savedWidths(current.runs, size)(target)
         const view = center
           ? {
-              x: area.clientWidth / 2 - (target.x + (target.width ?? size.width) / 2) * zoom,
+              x: area.clientWidth / 2 - (target.x + width / 2) * zoom,
               y: area.clientHeight / 2 - (target.y + size.height / 2) * zoom,
               zoom,
             }
-          : reveal(area, target, current.view)
+          : reveal(area, target, current.view, width)
         commands.push({ type: 'view', view })
       }
       history.dispatch({ type: 'batch', commands })
@@ -248,6 +255,7 @@ function Workspace({
     editing,
     measuring,
     sizes,
+    rememberSize,
     history,
     finish,
     panning,
@@ -515,10 +523,12 @@ function Workspace({
   // RunCard follows the last formatted height at overview zoom. Keep
   // the interactive and inert measurements on the same anchor, including
   // when a compact edit makes the prompt shorter than its old cache.
-  const rememberHeight = useCallback((id: string, height?: number) => {
-    if (height)
-      setSizes((previous) => new Map(previous).set(id, { ...previous.get(id), fullHeight: height }))
-  }, [])
+  const rememberHeight = useCallback(
+    (id: string, height?: number) => {
+      if (height) rememberSize(id, { fullHeight: height })
+    },
+    [rememberSize],
+  )
   const finishAndMeasure = useCallback(
     (id: string) => {
       // Tab and Run need the formatted parent before ResizeObserver can report
@@ -767,21 +777,18 @@ function Workspace({
 
   // A click can beat React Flow's viewport setup on first paint. The section
   // and controlled view already define the full screen-to-board transform.
-  function placeAt(
-    event: { clientX: number; clientY: number },
-    from?: Pick<CanvasNode, 'id' | 'measured'>,
-  ) {
+  function placeAt(event: { clientX: number; clientY: number }, from?: Pick<CanvasNode, 'id'>) {
     const bounds = canvas.current?.getBoundingClientRect()
     if (!bounds) return
     const { x, y, zoom } = board.view
     // A new arrow points at the middle of the top edge. C places the top left corner.
-    const card = from && cards.has(from.id)
-    const width = card ? metrics().width : (from?.measured?.width ?? 0)
+    // The new card has the default width, however wide its parent is.
+    const width = from ? metrics().width : 0
     const point = {
       x: (event.clientX - bounds.left - x) / zoom - width / 2,
       y: (event.clientY - bounds.top - y) / zoom,
     }
-    if (from && (card || concealedBlockIds.size)) {
+    if (from && (cards.has(from.id) || concealedBlockIds.size)) {
       // Treat a pending drop like Tab. Selection changes, Escape and a
       // board switch must all cancel it while hidden images are decoding.
       finish()
@@ -839,9 +846,11 @@ function Workspace({
     <main
       inert={busy}
       onPointerDownCapture={({ target }) => {
-        // Expanding text and resizing images only change the rectangles.
+        // Expanding text and resizing cards only change the rectangles.
         // Let the existing placement measure the new geometry before commit.
-        if (target instanceof Element && target.closest('.more, .resize-image')) return
+        // Resizing an unselected card still withdraws it by selecting that card.
+        if (target instanceof Element && target.closest('.more, .resize-image, .width-corner'))
+          return
         cancel()
       }}
     >

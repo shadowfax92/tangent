@@ -199,7 +199,11 @@
   max-width: 100%;
   padding-inline: var(--space-3);
   gap: var(--space-5);
-  background: var(--ground);
+  /* Mask the dashed outline, but stop short of the branch chip that
+     straddles the top edge of a card just below. */
+  background:
+    linear-gradient(var(--ground), var(--ground)) no-repeat top / 100%
+    calc(100% - var(--space-3) + var(--unit) / 2);
   pointer-events: auto;
 }
 .group-header button {
@@ -245,88 +249,47 @@ section:has(.selection-outline) .react-flow__nodesselection-rect {
   color: inherit;
 }
 
-/* Only live nodes own a disclosure. Anchor its nearest corner and cancel
-   the viewport scale so even the overview sign has a screen-sized hit area. */
-.branch-tool {
-  position: relative;
-}
+/* The branch chip and its copy in the selection toolbar share a chevron, the
+   hidden count and an activity mark. Direction, number and glyph each carry
+   their meaning without color. */
 .branch-button,
 .branch-tool {
-  --target: var(--branch-size);
   height: var(--target);
-  border-radius: var(--block-radius);
   color: var(--control);
-  background: var(--chrome);
-  box-shadow: inset 0 0 0 var(--unit) var(--owner-border);
   font: 500 var(--label) / 1 var(--mono);
-}
-.branch-button {
-  position: absolute;
-  bottom: 100%;
-  right: calc(100% - var(--branch-mini) / var(--zoom));
-  transform: scale(calc(1 / var(--zoom)));
-  transform-origin: bottom right;
-  width: max-content;
-  z-index: 1;
-}
-.branch-button:is([data-corner="right"], [data-corner="after"]) {
-  right: auto;
-  left: calc(100% - var(--branch-mini) / var(--zoom));
-  transform-origin: bottom left;
-}
-.branch-button[data-corner="beside"] {
-  right: 100%;
-}
-.branch-button[data-corner="after"] {
-  left: 100%;
-}
-.branch-button:is([data-corner="beside"], [data-corner="after"]) {
-  bottom: max(calc(100% - var(--branch-mini) / var(--zoom)), calc(50% + var(--space-4)));
-}
-/* Leave the port hit radius clear on small images at the top edge. */
-.branch-button:is([data-corner="next"], [data-corner="previous"]) {
-  top: 0;
-  bottom: auto;
-  right: calc(100% + var(--space-4));
-  transform-origin: top right;
-}
-.branch-button[data-corner="next"] {
-  right: auto;
-  left: calc(100% + var(--space-4));
-  transform-origin: top left;
-}
-/* With no free corner, don't mask a neighbour or its ports. Selecting
-   the body exposes the full-size action in the canvas tools. */
-.branch-button[data-corner="blocked"] {
-  pointer-events: none;
-}
-.branch-button[aria-expanded="false"],
-.branch-tool[aria-expanded="false"] {
-  color: var(--text);
-  background: var(--tint);
-  box-shadow: inset 0 0 0 var(--unit) var(--accent);
+  svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    stroke-width: 1.7;
+    transition: transform 120ms;
+  }
+  &[aria-expanded="false"] {
+    color: var(--text);
+    background: var(--tint);
+    box-shadow: inset 0 0 0 var(--unit) var(--accent);
+  }
+  &[aria-expanded="false"] svg {
+    transform: rotate(-90deg);
+  }
+  .branch-activity {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--label);
+    height: var(--label);
+    border-radius: 50%;
+    font: 700 var(--mark) / 1 var(--sans);
+    color: var(--ground);
+    background: var(--accent);
+    pointer-events: none;
+  }
+  &[data-kind="failed"] .branch-activity {
+    background: var(--danger, var(--text));
+  }
 }
 .branch-sign {
-  width: var(--target);
-  text-align: center;
-  font: 500 min(var(--branch-symbol), var(--target)) / 1 var(--sans);
-}
-.branch-count {
-  padding-right: var(--branch-mini);
-}
-.branch-button[data-count="left"] {
-  flex-direction: row-reverse;
-}
-.branch-button[data-count="left"] .branch-count {
-  padding: 0 0 0 var(--branch-mini);
-}
-.branch-button[data-count="none"] .branch-count {
-  display: none;
-}
-.branch-button[data-corner="above"][data-count="right"] {
-  right: auto;
-  left: calc((var(--branch-mini) - var(--target)) / var(--zoom));
-  transform-origin: bottom left;
+  display: grid;
+  place-items: center;
 }
 .branch-activity {
   color: var(--accent);
@@ -335,51 +298,184 @@ section:has(.selection-outline) .react-flow__nodesselection-rect {
 [data-kind="failed"] {
   color: var(--danger, var(--text));
 }
-:is(.branch-button, .branch-tool) .branch-activity {
+
+.branch-tool {
+  --target: var(--branch-tool);
+  position: relative;
+  border-radius: var(--block-radius);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 var(--unit) var(--owner-border);
+  svg {
+    width: var(--hint);
+    height: var(--hint);
+  }
+  .branch-sign {
+    width: var(--target);
+  }
+  .branch-count {
+    padding-right: var(--space-4);
+  }
+  .branch-activity {
+    position: absolute;
+    top: calc(-1 * var(--space-2));
+    right: calc(-1 * var(--space-2));
+    width: var(--hint);
+    height: var(--hint);
+    font-size: var(--label);
+  }
+  &:is(:hover, :focus-visible) {
+    outline: var(--space-1) solid var(--accent);
+  }
+}
+
+/* An open branch keeps its chip in the Tab order while hidden. */
+.branch-button {
+  --target: var(--branch-size);
   position: absolute;
-  top: calc(-1 * var(--space-2));
-  right: calc(-1 * var(--space-2));
-  border-radius: 50%;
-  color: var(--ground);
-  background: var(--accent);
-  width: var(--hint);
-  height: var(--hint);
+  z-index: 2;
+  width: max-content;
+  border-radius: var(--branch-size);
+  color: var(--secondary);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 var(--unit) var(--owner-border);
+  transform: scale(var(--s));
+  transition: opacity 90ms;
+  &[aria-expanded="true"] {
+    opacity: 0;
+  }
+  .react-flow__node:hover > &,
+  &:focus-visible {
+    opacity: 1;
+  }
+  &:hover {
+    color: var(--accent);
+    box-shadow: inset 0 0 0 var(--unit) var(--accent);
+  }
+  &:focus-visible {
+    outline: var(--space-1) solid var(--accent);
+    outline-offset: var(--unit);
+  }
+}
+
+/* Straddle the top edge and scale with the card, but never shrink below 85%
+   of its size on screen. The target is always at least 24 screen pixels high. */
+[data-overview="false"] .branch-button {
+  --s: var(--edge-scale);
+  --left: calc(var(--space-6) - var(--unit));
+  /* On a narrow image a long chip slides left to clear the top port. A card
+     one column gap away keeps its width corner there, which reaches 12 screen
+     pixels into the gap, so the chip has to fit between the two. --clear and
+     --free are those limits, measured from the card's left edge. */
+  --clear: calc(var(--own-width) / 2 - var(--space-6));
+  --free: calc(var(--column-gap) - var(--space-6) / var(--zoom));
+  --room: calc((var(--clear) + var(--free)) / var(--s));
+  /* The chevron and mark always show. The number needs its own space beside
+     them, even with the tightest padding, or it goes: the label and tooltip
+     still give the count. The large factor turns a length into all or nothing,
+     so no digit is ever cut in half. */
+  --glyphs: calc(var(--space-5) + var(--badge, 0px));
+  --number: calc(var(--branch-gap) + var(--digits, 0) * 1ch);
+  --shown: clamp(
+    0px,
+    (var(--room) - var(--glyphs) - var(--number) - 2 * var(--space-1)) *
+    1000,
+    var(--number)
+  );
+  justify-content: center;
+  min-width: var(--branch-min);
+  padding: 0
+    clamp(var(--space-1), (var(--room) - var(--glyphs) - var(--shown)) / 2, var(--branch-inset));
+  top: 0;
+  left: var(--left);
+  transform-origin: left center;
+  transform: translate(min(0px, var(--clear) - var(--left) - 100% * var(--s)), -50%) scale(var(--s));
+  &[data-kind] {
+    --badge: calc(var(--branch-gap) + var(--label));
+  }
+  .branch-count {
+    width: var(--shown);
+    overflow: hidden;
+    text-align: right;
+  }
+  .branch-activity {
+    margin-left: var(--branch-gap);
+  }
+}
+/* The extra target obeys the same left limit as the chip. */
+[data-overview="false"] .branch-button::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, var(--branch-size) / 2 - var(--space-6) / (var(--zoom) * var(--s)))
+    calc(-1 * var(--space-2));
+  left: max(-1 * var(--space-2), 100% - var(--room));
+}
+
+/* The overview keeps the chip at one size on screen, seated on the corner
+   that useBranchLayout chose. Its target must not reach past the space that
+   search has cleared, where it could cover a neighbor. */
+[data-overview="true"] .branch-button {
+  --s: calc(1 / var(--zoom));
+  bottom: 100%;
+  left: calc(var(--start, -1 * var(--branch-mini)) / var(--zoom));
+  transform-origin: bottom left;
+  transform: translateX(var(--slide, 0px)) scale(var(--s));
+  .branch-sign {
+    width: var(--target);
+  }
+  .branch-count {
+    padding-right: var(--space-3);
+  }
+  .branch-activity {
+    margin-right: var(--branch-gap);
+  }
+  &:not([data-form="full"]) .branch-count {
+    display: none;
+  }
+}
+/* These corners have something to their right, so a chip that would pass
+   --end grows left from it. It always covers where the bare chip was. */
+[data-overview="true"]
+  .branch-button:is([data-corner="above"], [data-corner="beside"], [data-corner="previous"]) {
+  --slide: min(0px, (var(--end) - var(--start)) / var(--zoom) - 100% * var(--s));
+}
+[data-overview="true"] .branch-button:is([data-corner="after"], [data-corner="beside"]) {
+  bottom: max(calc(100% - var(--branch-mini) / var(--zoom)), calc(50% + var(--space-4)));
+}
+[data-overview="true"] .branch-button:is([data-corner="next"], [data-corner="previous"]) {
+  bottom: auto;
+  top: 0;
+  transform-origin: top left;
+}
+/* With no free corner, don't mask a neighbor or its ports. Selecting
+   the body exposes the full-size action in the canvas tools. */
+.branch-button[data-corner="blocked"] {
   pointer-events: none;
 }
-:is(.branch-button, .branch-tool)[data-kind="failed"] .branch-activity {
-  background: var(--danger, var(--text));
-}
-section:not([data-tool="select"]) :is(.branch-button, .branch-tools),
-section:has(.connectingfrom) :is(.branch-button, .branch-tools) {
-  display: none;
-}
-[data-overview="true"] .branch-button,
+/* A tight corner halves both glyphs. The square keeps the bare chip's whole
+   target, so the click that folded a branch can open it again. */
 .branch-button[data-tight="true"] {
   --target: var(--branch-mini);
-  border-radius: var(--space-1);
+  svg {
+    width: var(--branch-glyph);
+    height: var(--branch-glyph);
+    stroke-width: 2.4;
+  }
+  .branch-activity {
+    width: var(--branch-mini);
+    height: var(--branch-mini);
+    margin: 0;
+    font-size: var(--branch-mini);
+  }
 }
-[data-overview="true"] .branch-button .branch-count {
-  display: none;
-}
-/* Keep the bullet, ellipsis or exclamation separate from the plus.
-   The glyph is decorative, with exact counts in the button's name. */
-:is([data-overview="true"] .branch-button, .branch-button[data-tight="true"]) .branch-activity {
-  display: grid;
-  place-items: center;
-  width: var(--branch-mini);
-  height: var(--branch-mini);
-  font-size: var(--branch-mini);
-  top: 0;
-  right: var(--marker-right, 100%);
-}
-.branch-button[data-marker="right"] {
-  --marker-right: calc(-1 * var(--branch-mini));
+.branch-button[data-form="square"] {
+  height: var(--branch-size);
 }
 /* If even two adjacent mini squares won't fit, split the existing
    square vertically. Neither mark extends into another hit target. */
-.branch-button[data-kind][data-tight="true"][data-marker="inset"] {
+.branch-button[data-form="split"] {
   .branch-activity {
-    right: 0;
+    position: absolute;
+    inset: 0;
     transform-origin: top;
     transform: scaleY(0.4);
   }
@@ -388,32 +484,15 @@ section:has(.connectingfrom) :is(.branch-button, .branch-tools) {
     transform: scaleY(0.6);
   }
 }
-.branch-button:is(:hover, :focus-visible),
-.branch-tool:is(:hover, :focus-visible) {
-  outline: var(--space-1) solid var(--accent);
+section:not([data-tool="select"]) :is(.branch-button, .branch-tools),
+section:has(.connectingfrom) :is(.branch-button, .branch-tools) {
+  display: none;
 }
-[data-overview="true"]
-  :is(
-    .react-flow__node:hover,
-    .react-flow__nodes:not(:has(.react-flow__node:hover))
-      .react-flow__node:has(.branch-button:focus-visible),
-    .react-flow__nodes:not(
-        :has(.react-flow__node:hover, .branch-button:focus-visible, .selected ~ .selected)
-      )
-      .selected
-  )
-  .branch-button:not([data-tight="true"]) {
-  --target: var(--branch-size);
-  border-radius: var(--block-radius);
-  .branch-activity {
-    width: var(--hint);
-    height: var(--hint);
-    font-size: var(--label);
-    top: calc(-1 * var(--space-2));
-    right: calc(-1 * var(--space-2));
-  }
-  &:not([data-count="none"]) .branch-count {
-    display: block;
+@media (prefers-reduced-motion: reduce) {
+  .branch-button,
+  .branch-button svg,
+  .branch-tool svg {
+    transition: none;
   }
 }
 .branch-tools {
@@ -444,4 +523,9 @@ section:has(.connectingfrom) :is(.branch-button, .branch-tools) {
   max-width: var(--block-width);
   border-radius: var(--block-radius);
   pointer-events: none;
+}
+/* Labels stay readable at every zoom, unlike the chip they describe. */
+.branch-button:focus-visible::after {
+  transform: scale(calc(1 / (var(--zoom) * var(--s))));
+  transform-origin: bottom left;
 }

@@ -49,13 +49,19 @@ test('extra parts share the parent save, but another source or a changed part re
     start: 'continued',
     parentRunId: 'trip',
     forkFrom: 'save-trip',
-    messages: [{ id: 6, type: 'user', message: next.text }],
+    messages: [
+      { id: 2, type: 'ai', message: 'Two routes' },
+      { id: 6, type: 'user', message: next.text },
+    ],
   })
   const card = apply(board, { type: 'setParts', id: link.id, parts: false }).board
   expect(planRun(card, next.id, target)).toMatchObject({
     start: 'continued',
     forkFrom: 'save-trip',
-    messages: [{ id: 3, type: 'user', message: next.text }],
+    messages: [
+      { id: 2, type: 'ai', message: 'Two routes' },
+      { id: 3, type: 'user', message: next.text },
+    ],
   })
   const extra = apply(board, {
     type: 'batch',

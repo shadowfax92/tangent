@@ -1,14 +1,14 @@
 /** Branch gestures on a real, isolated canvas, including offscreen document inputs. */
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { apply, emptyBoard } from '../../src/board-document'
+import { apply, emptyBoard, type Block } from '../../src/board-document'
 import { Runner } from '../../src/runner'
 import { scripted } from '../../src/runner/scripted'
 import { BoardStore } from '../../src/board-store'
 import { denseBoard } from '../branch-fixture'
 import { note } from '../fixtures'
-import { copyPath, seed, test } from './app'
+import { copyPath, importImage, seed, test } from './app'
 import { themeMenu } from './theme'
 import { answer, next, source, trip } from '../answer-fixture'
 
@@ -118,7 +118,14 @@ test('hidden obstacles constrain Tab and Run, and Escape cancels a delayed reser
   expect(tangent.read().runs[0]?.slot).toBe(1)
 })
 
-for (const percent of [10, 18, 88, 100]) {
+// The chip holds 16px on screen in the overview. Closer in it scales with its
+// card, but never below 85%.
+for (const [percent, height] of [
+  [10, 16],
+  [18, 16],
+  [88, 14.08],
+  [100, 16],
+] as const) {
   test(`112 blocks at ${percent}% keep the same viewport and the shared route`, async ({
     tangent,
   }, info) => {
@@ -134,7 +141,7 @@ for (const percent of [10, 18, 88, 100]) {
     await page.screenshot({ scale: 'css', path: info.outputPath(`open-${percent}.png`) })
     const target = await owner.boundingBox()
     if (!target) throw Error('Missing branch control')
-    expect(target.height).toBeCloseTo(percent < 60 ? 8 : 24, 0)
+    expect(target.height).toBeCloseTo(height, 1)
     await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
     await expect(owner).toHaveAccessibleName(/Unfold branch.*54 hidden blocks/)
     await expect(map).toHaveCount(58)
@@ -142,7 +149,7 @@ for (const percent of [10, 18, 88, 100]) {
     await expect(page.getByLabel('Zoom', { exact: true })).toHaveText(`${percent}%`)
     await owner.hover()
     await expect(owner.locator('.branch-count')).toBeVisible()
-    expect((await owner.boundingBox())?.height).toBeCloseTo(24, 0)
+    expect((await owner.boundingBox())?.height).toBeCloseTo(height, 1)
     await page.screenshot({ scale: 'css', path: info.outputPath(`folded-${percent}.png`) })
     if (percent <= 18) {
       await expect(page.locator('.react-flow__edge')).toHaveCount(57)
@@ -421,7 +428,11 @@ for (const collapsed of [false, true]) {
   })
 }
 
-for (const percent of [59, 60, 400]) {
+for (const [percent, height] of [
+  [59, 16],
+  [60, 13.6],
+  [400, 64],
+] as const) {
   test(`the branch button at ${percent}% protects editing, ports, drag and double click`, async ({
     tangent,
   }) => {
@@ -435,7 +446,7 @@ for (const percent of [59, 60, 400]) {
     await expect(owner).toBeVisible()
     const box = await owner.boundingBox()
     if (!box) throw Error('Missing control')
-    expect(box.height).toBeCloseTo(24, 0)
+    expect(box.height).toBeCloseTo(height, 1)
     await page.mouse.move(box.x + 5, box.y + 4)
     await page.mouse.down()
     await page.mouse.move(box.x + 80, box.y + 80)
@@ -601,14 +612,7 @@ test('a clipped overview image keeps its body and top port separate from the fol
     throw error
   })
   const board = store.create()
-  const image = await store.importFile(board.id, {
-    name: 'plot.svg',
-    mediaType: 'image/svg+xml',
-    bytes: new TextEncoder().encode(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="blue"/></svg>',
-    ),
-  })
-  if (!image) throw Error('Missing image')
+  const image = await importImage(store, board.id)
   board.blocks = [
     { ...note, id: 'source', text: '', files: [image], width: 96, x: 0, y: 0 },
     { ...note, id: 'child', x: 0, y: 600 },
@@ -835,6 +839,8 @@ test('Delete prunes a hidden multi-selection and a partial group card still addr
   tangent,
 }) => {
   const board = fork()
+  // The collapsed pair draws at its members' top left. Keep that clear of A.
+  for (const block of board.blocks) if (block.id === 'C') block.x = 510
   board.groups = [{ id: 'pair', blockIds: ['C', 'X'], collapsed: true, title: 'Pair' }]
   seed(tangent.boards, board)
   const { page } = await tangent.launch()
@@ -907,7 +913,7 @@ test('branch controls keep contrast, focus and screen size in all palettes and b
     await expect(closed).toBeFocused()
     await expect(node(page, 'A')).toHaveCSS('opacity', '1')
     expect(await closed.boundingBox()).toEqual(before)
-    await expect(open).toHaveCSS('height', '24px')
+    await expect(open).toHaveCSS('height', '16px')
     const ratios = await page
       .locator('.react-flow__node .branch-button, .react-flow__node .branch-activity')
       .evaluateAll((elements) => {
@@ -920,14 +926,27 @@ test('branch controls keep contrast, focus and screen size in all palettes and b
             return total + linear * ([0.2126, 0.7152, 0.0722][i] ?? 0)
           }, 0)
         }
-        return elements.map((el) => {
-          const style = getComputedStyle(el)
-          const a = luminance(style.color)
-          const b = luminance(style.backgroundColor)
+        function contrast(one: string, two: string) {
+          const a = luminance(one)
+          const b = luminance(two)
           return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-        })
+        }
+        // The width arc lies on the canvas, right against the card's edge.
+        const arc = document.querySelector('.width-corner svg')
+        const card = document.querySelector('.react-flow__node .block')
+        const canvas = document.querySelector('section[data-overview]')
+        if (!arc || !card || !canvas) throw Error('Missing width corner')
+        return [
+          ...elements.map((el) => {
+            const style = getComputedStyle(el)
+            return contrast(style.color, style.backgroundColor)
+          }),
+          ...[card, canvas].map((el) =>
+            contrast(getComputedStyle(arc).stroke, getComputedStyle(el).backgroundColor),
+          ),
+        ]
       })
-    expect(ratios).toHaveLength(3)
+    expect(ratios).toHaveLength(5)
     expect(Math.min(...ratios), label).toBeGreaterThanOrEqual(4.5)
     measured[`${label} ${palette}`] = ratios.map((value) => Number(value.toFixed(2)))
     if (label === 'Nord' || label === 'Catppuccin Latte')
@@ -1002,6 +1021,54 @@ test('Tab and Shift-Tab traverse the activity actions of a collapsed group', asy
   expect(tangent.read().groups).toEqual(board.groups)
 })
 
+/** Gaining a number and mark must not move an open chip off the pointer, even
+ * at its ends, or a second click there would hit the canvas instead. */
+async function foldInPlace(page: Page, owner: Locator) {
+  const bare = await owner.boundingBox()
+  if (!bare) throw Error('Missing branch control')
+  for (const x of [bare.x + 1, bare.x + bare.width / 2, bare.x + bare.width - 1]) {
+    const at = [x, bare.y + bare.height / 2] as const
+    await page.mouse.click(...at)
+    await expect(owner).toHaveAttribute('aria-expanded', 'false')
+    await page.mouse.click(...at)
+    await expect(owner).toHaveAttribute('aria-expanded', 'true')
+  }
+}
+
+// A card close above takes the two corners there, and one on the right takes
+// the next. The image is too short for any corner that would cover its ports.
+for (const side of ['beside', 'previous'] as const)
+  test(`an overview chip ${side} its card grows left without leaving the pointer`, async ({
+    tangent,
+  }) => {
+    const store = new BoardStore(tangent.boards, (error) => {
+      throw error
+    })
+    const board = store.create()
+    const add = (id: string, x: number, y: number, extra: Partial<Block> = {}) =>
+      board.blocks.push({ ...note, id, x, y, ...extra })
+    add('owner', 0, 0)
+    add('right', 280, 0)
+    if (side === 'beside') add('above', 0, -60)
+    for (let i = 0; i < 12; i++) {
+      add(`child-${i}`, 1200, i * 90, { unread: i === 0 })
+      board.arrows.push({ id: `link-${i}`, from: 'owner', to: `child-${i}` })
+    }
+    board.view = { x: 200, y: side === 'beside' ? 200 : 0, zoom: 0.18 }
+    store.save(board)
+    store.flush()
+    const { page } = await tangent.launch()
+    const owner = fold(page, 'owner')
+    await expect(owner).toHaveAttribute('data-corner', side)
+    await foldInPlace(page, owner)
+    await owner.click()
+    await expect(owner).toHaveAttribute('data-form', 'full')
+    await expect(owner).toHaveText('12•')
+    const [chip, card] = await Promise.all([owner.boundingBox(), node(page, 'owner').boundingBox()])
+    if (!chip || !card) throw Error('Missing branch control')
+    expect(chip.x + chip.width).toBeLessThanOrEqual(card.x + 0.5)
+  })
+
 // At 18%, the gap to the neighbor fits two 8px squares or only one.
 for (const [position, name] of [
   [0, 'overview activity symbol at rest'],
@@ -1051,5 +1118,6 @@ for (const [position, name] of [
     })
     await page.mouse.click(sign.x + sign.width / 2, sign.y + sign.height / 2)
     await expect(owner).toHaveAttribute('aria-expanded', 'true')
+    await foldInPlace(page, owner)
   })
 }

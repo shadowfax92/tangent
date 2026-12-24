@@ -124,11 +124,16 @@ export function planRun(
   )
     return fresh('model changed')
 
-  // Keep original message numbers so the footer still addresses the lit prompt.
+  // All cards in a reply share one save. Repeat only the selected card before
+  // the new user messages. Whole answer can put descendants after that card,
+  // so match by block ID and keep the path's original numbers and attachments.
+  const messages = path.messages.filter(
+    (_, i) => i >= prefix.length || (run.outputs.length > 1 && prefix[i]?.blockId === answer.id),
+  )
   return {
     start: 'continued',
     parentRunId: run.id,
     forkFrom: run.sessionId,
-    messages: path.messages.slice(-count),
+    messages,
   }
 }

@@ -93,6 +93,19 @@ export function seed(root: string, board: Board) {
   return store.snapshot(initial.id).directory
 }
 
+/** A 96px square, for tests that need a real imported file. */
+export async function importImage(store: BoardStore, boardId: string) {
+  const image = await store.importFile(boardId, {
+    name: 'plot.svg',
+    mediaType: 'image/svg+xml',
+    bytes: new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="blue"/></svg>',
+    ),
+  })
+  if (!image) throw Error('Missing image')
+  return image
+}
+
 // Exercise the real bridge without touching the system clipboard. Discard the
 // previous value before each click so a delayed write cannot pass a later check.
 export async function copyPath(page: Page, app: ElectronApplication) {

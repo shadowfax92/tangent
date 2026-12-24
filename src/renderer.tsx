@@ -10,6 +10,7 @@ import './canvas/window.css'
 import './canvas/attachments.css'
 import './canvas/path.css'
 import './canvas/navigation.css'
+import './canvas/card-width.css'
 import './canvas/runs.css'
 
 const root = createRoot(document.getElementById('root') as HTMLElement)

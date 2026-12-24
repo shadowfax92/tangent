@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
+import { checkAnswer, type Probe } from '../../scripts/answers'
 import { type Agent, agentIds } from '../../src/agents'
 import { apply, parse, pathOf, serialize, type RunEvent } from '../../src/board-document'
 import { BoardStore } from '../../src/board-store'
@@ -28,12 +29,16 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-async function run(write: (out: string) => void, agent: Agent = 'claude', text = reply) {
+function temporaryStore() {
   const root = mkdtempSync(join(tmpdir(), 'tangent-answer-'))
   roots.push(root)
-  const store = new BoardStore(root, (error) => {
+  return new BoardStore(root, (error) => {
     throw error
   })
+}
+
+async function run(write: (out: string) => void, agent: Agent = 'claude', text = reply) {
+  const store = temporaryStore()
   const { board } = apply(
     { ...store.create(), blocks: [note, { ...note, id: 'other' }] },
     {
@@ -94,12 +99,79 @@ function manifest(out: string, blocks: unknown[]) {
   writeFileSync(join(out, 'answer.json'), JSON.stringify({ blocks }))
 }
 
+test('the board skill defaults to one Markdown block and reserves splitting for the reader', () => {
+  expect(skill).toMatch(/one Markdown block by default/i)
+  expect(skill).toContain('400 words')
+  expect(skill).toContain('`## `')
+  expect(skill).toMatch(/write `answer\.json` only when the reader asks for separate cards/i)
+  expect(skill).toMatch(/break it down/i)
+  expect(skill).toMatch(/existing reply.*without adding/i)
+})
+
+// Drive the opt-in probe through the same output import and recovery as a
+// provider run, with no account lookup or paid request.
+async function probe(kind: Probe, text: string, write?: (out: string) => void) {
+  const transport = scripted(({ scope }) => {
+    if (!scope) throw new Error('Missing run folder')
+    write?.(join(scope.directory, 'runs', scope.runId, 'out'))
+    return [{ text }]
+  })
+  return checkAnswer('claude', 'scripted', kind, temporaryStore(), transport)
+}
+
+test('the plain probe allows up to 400 words on one card', async () => {
+  expect(await probe('plain', 'word '.repeat(400))).toMatchObject({ valid: true, words: [400] })
+  expect(await probe('plain', 'word '.repeat(401))).toMatchObject({ valid: false })
+})
+
+test('the comparison probe expects one Markdown reply with a nonempty image and no manifest', async () => {
+  const image = (out: string) => writeFileSync(join(out, 'squares.svg'), '<svg/>')
+  expect(await probe('compare', 'Three layouts', image)).toEqual({
+    valid: true,
+    form: 'text + files',
+    words: [2],
+    files: ['squares.svg'],
+  })
+  expect(await probe('compare', 'Layouts')).toMatchObject({ valid: false })
+  expect(
+    await probe('compare', 'Layouts', (out) => writeFileSync(join(out, 'squares.svg'), '')),
+  ).toMatchObject({ valid: false })
+  for (const count of [1, 2]) {
+    const result = await probe('compare', 'Layouts', (out) => {
+      image(out)
+      manifest(
+        out,
+        [
+          { id: 'a', text: 'Row', files: ['squares.svg'] },
+          { id: 'b', text: 'Grid' },
+        ].slice(0, count),
+      )
+    })
+    expect(result).toMatchObject({ valid: false, form: 'answer.json' })
+  }
+})
+
+test('the breakdown probe requires several cards and rejects a fallback', async () => {
+  const split = await probe('breakdown', 'Two layouts', (out) =>
+    manifest(out, [
+      { id: 'a', text: 'Layouts' },
+      { id: 'b', parent: 'a', text: 'Row' },
+      { id: 'c', parent: 'a', text: 'Grid' },
+    ]),
+  )
+  expect(split).toMatchObject({ valid: true, form: 'answer.json', words: [1, 1, 1] })
+  expect(await probe('breakdown', 'Row and grid')).toMatchObject({ valid: false })
+  expect(await probe('breakdown', 'Summary', (out) => manifest(out, []))).toMatchObject({
+    valid: false,
+    form: 'fallback',
+  })
+})
+
 test.each(agentIds)(
   '%s gets the shipped skill once, the exact path and only the target footer',
   async (agent) => {
     const { board, prompts, out, answers } = await run(() => {}, agent)
     expect(skill.split(/\s+/).length).toBeLessThanOrEqual(350)
-    expect(skill).toContain('answer.json')
     expect(prompts).toEqual([
       [
         skill,

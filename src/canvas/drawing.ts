@@ -12,22 +12,28 @@ import { activityFor, projectBranches } from './branches'
 import { arrowEdges } from './Arrows'
 import type { CanvasNode } from './BlockNode'
 import { drawGroups, type FrameNode } from './Groups'
+import { cardWidth, isStacked, widthLimits } from './cardWidth'
 import type { BoardHistory } from './history'
 
 export const detailZoom = 0.6
 
 // React Flow measures the current presentation. A compact title can be much
 // smaller than the Markdown that will reappear when the owner zooms in.
-export type Sizes = Map<string, { width?: number; height?: number; fullHeight?: number }>
+export type Size = { width?: number; height?: number; fullHeight?: number }
+export type Sizes = Map<string, Size>
 
 function dimensions() {
   const style = getComputedStyle(document.documentElement)
   const px = (name: string) => Number.parseFloat(style.getPropertyValue(name))
+  const block = { width: px('--block-width'), height: px('--block-height') }
+  const columnGap = px('--column-gap')
   return {
     inset: px('--group-inset'),
     minWidth: px('--image-min-width'),
-    columnGap: px('--column-gap'),
-    block: { width: px('--block-width'), height: px('--block-height') },
+    columnGap,
+    block,
+    // One object for the canvas's lifetime, so it never invalidates a memoized card.
+    limits: widthLimits({ width: block.width, columnGap }),
     card: { width: px('--card-width'), height: px('--card-height') },
     labelHeight: px('--compact-answer'),
     compactCard: { width: px('--compact-card-width'), height: px('--compact-card-height') },
@@ -67,6 +73,7 @@ type DrawingInput = {
   editing?: string
   measuring?: string
   sizes: Sizes
+  rememberSize: (id: string, size: Size) => void
   history: BoardHistory
   finish: () => void
   panning: boolean
@@ -85,6 +92,7 @@ export function useDrawing({
   editing,
   measuring,
   sizes,
+  rememberSize,
   history,
   finish,
   panning,
@@ -113,16 +121,22 @@ export function useDrawing({
       ),
     [branches, blocks, runs, toggleBranch],
   )
+  const byRun = useMemo(() => new Map(runs.map((run) => [run.id, run])), [runs])
   const display = useMemo(() => {
     function blockSize(block: Block) {
       const size = sizes.get(block.id)
+      const stacked = isStacked(block.runId ? byRun.get(block.runId) : undefined)
       // The viewport can start halfway down an expanded answer. A compact
       // label or the default short rectangle would cull it above the screen.
       // Reuse its detail height, or measure it once on a fresh canvas.
       const showExpanded = !compact && editing !== block.id && expanded?.has(block.id)
       const height = showExpanded ? size?.fullHeight : size?.height
       return {
-        width: size?.width ?? block.width ?? metrics.block.width,
+        // The measurement leads the document during a width drag. Arrows,
+        // outlines and the map follow the card before anything is saved.
+        width:
+          size?.width ??
+          cardWidth(block, { stacked, editing: editing === block.id }, metrics.limits),
         height: height ?? metrics.block.height,
         measure: showExpanded && height === undefined,
       }
@@ -134,7 +148,7 @@ export function useDrawing({
         .map((b) => b.id),
     )
     return { ...projection, blockSize, concealedBlockIds }
-  }, [blocks, groups, runs, sizes, metrics, compact, editing, expanded, branches])
+  }, [blocks, groups, runs, byRun, sizes, metrics, compact, editing, expanded, branches])
 
   // Share this unprojected document index across badges, preview and
   // changed-above checks. Visibility and selection never affect its edges.
@@ -181,7 +195,6 @@ export function useDrawing({
     }
     return ids
   }, [lit, branches])
-  const byRun = useMemo(() => new Map(runs.map((run) => [run.id, run])), [runs])
   const changes = useMemo(
     () => changesByRun({ blocks, arrows, groups, runs }, graph),
     [blocks, arrows, groups, runs, graph],
@@ -209,8 +222,17 @@ export function useDrawing({
           `resize:${id}`,
         ),
       endResize: () => history.finish(),
+      limits: metrics.limits,
+      // The default width has no key, so returning to it restores the
+      // original bytes. A held key shares one undo step until endResize.
+      saveWidth: (id: string, width: number, held = false) =>
+        history.dispatch(
+          { type: 'resize', id, width: width === metrics.limits.base ? undefined : width },
+          held ? `resize:${id}` : undefined,
+        ),
+      rememberSize,
     }),
-    [folder, preview, history, metrics],
+    [folder, preview, history, metrics, rememberSize],
   )
   const edit = useCallback(
     (id: string, content: Pick<Block, 'title' | 'text'>) =>
@@ -232,7 +254,7 @@ export function useDrawing({
         change: block.runId ? changes.get(block.runId) : undefined,
         visitChange,
         child: children.has(block.id),
-        stacked: !!run && run.outputs.length > 1,
+        stacked: isStacked(run),
         editing: editing === block.id,
         finish,
         edit,

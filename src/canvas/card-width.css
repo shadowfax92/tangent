@@ -1,0 +1,102 @@
+/* The width arc and the branch chip scale with their card, but never draw
+   smaller on screen than they do at 85%. */
+section[data-overview] {
+  --edge-scale: max(1, 0.85 / var(--zoom));
+}
+
+/* Width corners sit outside the block, on the live node only. Their targets
+   reach out in screen pixels and in within the card's own padding, so they
+   never cover text, the right arrow port or a card in the next column. */
+.width-corner {
+  --out: calc(var(--space-6) / var(--zoom));
+  --in: clamp(var(--space-5), var(--out), var(--space-8));
+  position: absolute;
+  right: calc(-1 * var(--out));
+  width: calc(var(--in) + var(--out));
+  height: calc(var(--in) + var(--out));
+  /* A one-line card has little more than its port on the right edge. */
+  max-height: calc(50% - var(--space-4) + var(--out));
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.width-corner[data-corner="top"] {
+  top: calc(-1 * var(--out));
+}
+.width-corner[data-corner="bottom"] {
+  bottom: calc(-1 * var(--out));
+}
+.width-corner[data-limit="min"] {
+  cursor: e-resize;
+}
+.width-corner[data-limit="max"] {
+  cursor: w-resize;
+}
+.width-corner:focus-visible {
+  outline: none;
+}
+/* Ports always win where the targets meet. */
+.react-flow__node .arrow-dot {
+  z-index: 3;
+}
+
+/* The arc hugs the outside of the corner, where it reads against both a
+   plain border and the selected ring. */
+.width-corner svg {
+  --gap: calc(var(--out) - var(--corner-gap) * var(--edge-scale));
+  position: absolute;
+  right: var(--gap);
+  width: var(--space-7);
+  height: var(--space-7);
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: scale(var(--edge-scale));
+  opacity: 0;
+  transition: opacity 90ms;
+  pointer-events: none;
+}
+.width-corner[data-corner="top"] svg {
+  top: var(--gap);
+  transform-origin: top right;
+}
+.width-corner[data-corner="bottom"] svg {
+  bottom: var(--gap);
+  transform-origin: bottom right;
+}
+.width-corner[data-corner="bottom"] path {
+  transform: scaleY(-1);
+  transform-origin: center;
+}
+.width-corner:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+/* During a drag the moving edge is the feedback. Reflowed text can pull a
+   corner away from the pointer, but never the edge. */
+.block[data-sizing="true"] ~ .width-corner svg {
+  opacity: 0;
+}
+.block[data-sizing="true"]::after,
+.react-flow__node:has(> .width-corner:focus-visible) > .block::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--unit)) calc(-1 * var(--unit)) calc(-1 * var(--unit)) auto;
+  width: var(--corner-edge);
+  background: var(--accent);
+  border-radius: var(--space-1);
+  pointer-events: none;
+}
+
+section:not([data-tool="select"]) .width-corner,
+section:has(.connectingfrom) .width-corner {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .width-corner svg {
+    transition: none;
+  }
+}

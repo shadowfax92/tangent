@@ -23,7 +23,7 @@ The first time you open Tangent, you’ll see a blank board. Tangent saves your 
 
 1. **Start a block.** Double-click the canvas, type a prompt and press **Esc**. Try “Write the first line of a mystery set in a lighthouse.”
 2. **Ask an agent.** Below the block, select one or more [agents you’ve set up](#set-up-an-agent) and click **Run**. Pick two to compare their replies.
-3. **Follow a branch.** Select a reply and press **Tab**. Type a follow-up and press **Esc**.
+3. **Follow a branch.** Select a reply and press **Tab**. Type a follow-up and press **Esc**. Replies default to one card. Ask “break it down” to split a reply into separate cards.
 4. **Combine replies.** If you ran two agents, press **A** and drag from the other reply to your follow-up. Press **V** to switch back to the selection tool.
 
 Select the follow-up and press **P** to see the blocks that give it context. You can move them anywhere on the canvas without changing that context.

@@ -5,6 +5,7 @@ import type { Board, Run } from '../board-document'
 import type { Rect } from './arrange'
 import type { FrameNode } from './Groups'
 import type { CanvasNode } from './BlockNode'
+import { savedWidths } from './cardWidth'
 
 // React Flow also owns the passive endpoints for expanded groups. Counting
 // their entire rectangles as obstacles would push member replies out of the group.
@@ -129,12 +130,13 @@ export function runSlots(
 ) {
   const children = new Set(board.arrows.filter((a) => a.from === parent.id).map((a) => a.to))
   const stride = size.width + size.columnGap
+  const widthOf = savedWidths(board.runs, size)
   let next = 0
   // A collapsed group projects to one card. Its hidden children still own
   // their columns when the group expands again.
   for (const block of board.blocks) {
     if (!children.has(block.id)) continue
-    const right = block.x + (block.width ?? size.width) + size.columnGap
+    const right = block.x + widthOf(block) + size.columnGap
     next = Math.max(next, Math.ceil((right - parent.position.x) / stride))
   }
   for (const run of board.runs) {
@@ -185,14 +187,19 @@ export function replyPosition(
   nodes: Placed[],
   board: Board,
   measured?: Rect[],
+  size = metrics(),
 ): XYPosition {
-  const size = metrics()
   const space = occupiedSpace(nodes, board.runs, measured)
   if (endsColumn(parent, board)) {
     const next = slotPosition(parent, 1, size)
     // Reply can sit beside the last answer. An editor's Tab shortcut
     // promises a block below, so keep that row for a user-authored parent.
-    if (parent.type === 'block' && parent.data.block.author === 'ai') next.y = parent.position.y
+    if (parent.type === 'block' && parent.data.block.author === 'ai') {
+      next.y = parent.position.y
+      // A widened answer reaches past the next column. Clear its real edge.
+      const width = parent.measured?.width ?? size.width
+      next.x = Math.max(next.x, parent.position.x + width + size.columnGap)
+    }
     if (!occupiedRow(parent, space.nodes, space.runs, size)(next, size.cardHeight)) return next
   }
   return slotPosition(parent, freeSlot(parent, space.nodes, space.runs, 'tab', size), size)
@@ -200,8 +207,13 @@ export function replyPosition(
 
 // Repeated Tab may leave the viewport. Reveal the new editor and its hints
 // in the same undo step as its insertion, without recentering the board.
-export function reveal(canvas: HTMLElement, point: XYPosition, view: Board['view']) {
-  const { width, height, rowGap } = metrics()
+export function reveal(
+  canvas: HTMLElement,
+  point: XYPosition,
+  view: Board['view'],
+  width = metrics().width,
+) {
+  const { height, rowGap } = metrics()
   const { zoom } = view
   function offset(origin: number, size: number, limit: number) {
     return Math.max(-origin, Math.min(0, limit - origin - size * zoom))

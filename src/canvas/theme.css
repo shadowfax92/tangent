@@ -186,9 +186,19 @@
   --card-height: 60px;
   --compact-card-width: 400px;
   --compact-card-height: 68px;
-  --branch-size: 24px;
+  /* useBranchLayout reads the first three to find free corners in the overview.
+     --branch-mark must stay the drawn mark (--label) plus --branch-gap, or a
+     chip can cover the port or the card beside it. */
+  --branch-size: 16px;
   --branch-mini: 8px;
-  --branch-symbol: 17px;
+  --branch-mark: 14px;
+  --branch-gap: 3px;
+  --branch-min: 22px;
+  --branch-inset: 5px;
+  --branch-glyph: 7px;
+  --branch-tool: 24px;
+  --corner-gap: 5px;
+  --corner-edge: 2.5px;
   --collapse-width: 200px;
   --collapse-button: 24px;
   --collapse-offset: 22px;

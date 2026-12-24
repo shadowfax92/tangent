@@ -12,6 +12,9 @@ import { Formatted } from './Preview'
 import { shortcuts } from './keys'
 import { RunOrigin } from './RunOrigin'
 import type { ChangedBlock } from '../board-document/continuation'
+import { cardWidth, imageOf, type WidthLimits } from './cardWidth'
+import type { Size } from './drawing'
+import { useCardWidth } from './WidthCorners'
 
 type Content = Pick<Block, 'title' | 'text'>
 
@@ -36,6 +39,9 @@ export type BlockFlowNode = Node<
     detach: (id: string, index: number) => void
     resize: (id: string, width: number) => void
     endResize: () => void
+    limits: WidthLimits
+    saveWidth: (id: string, width: number, held?: boolean) => void
+    rememberSize: (id: string, size: Size) => void
   },
   'block'
 >
@@ -133,12 +139,20 @@ export const BlockText = memo(function BlockText({
 
 // React Flow also passes drag state, absolute position and interaction flags. Keep
 // those out of the memoized contents so panning and other blocks' edits stay cheap.
-export function BlockNode({ data, selected, width }: NodeProps<BlockFlowNode>) {
+export function BlockNode({ data, selected, width: measured }: NodeProps<BlockFlowNode>) {
   const { branch, ...content } = data
+  const { width, sizing, corners } = useCardWidth(data)
+  // Tab visits the content, then the branch chip, then the width slider.
   return (
     <>
-      <BlockView {...content} selected={selected} measured={Boolean(width)} />
-      {branch && <BranchButton branch={branch} block={data.block} />}
+      <BlockView
+        {...content}
+        selected={selected}
+        measured={Boolean(measured)}
+        liveWidth={sizing ? width : undefined}
+      />
+      {branch && <BranchButton branch={branch} block={data.block} width={width} />}
+      {corners}
     </>
   )
 }
@@ -150,6 +164,7 @@ export const BlockView = memo(function BlockView(
     selected: boolean
     measured: boolean
     measurement?: { imageReady: () => void }
+    liveWidth?: number
   },
 ) {
   const { block, editing, run, change, selected, compact, measured, expand } = data
@@ -179,22 +194,13 @@ export const BlockView = memo(function BlockView(
     const observer = (window as Window & { onBlockCommit?: (id: string) => void }).onBlockCommit
     observer?.(block.id)
   })
-  // A natural-size standalone image can resize freely. In a stack it uses
-  // the measured strip so decoding it late cannot push into the next block.
-  const image =
-    !editing &&
-    !data.stacked &&
-    !block.title &&
-    !block.text &&
-    block.files.length === 1 &&
-    block.files[0]?.mediaType.startsWith('image/')
-      ? block.files[0]
-      : undefined
+  const image = imageOf(block, data)
   return (
     <div
       className="block"
       data-image={Boolean(image)}
-      style={image || data.stacked ? { width: block.width } : undefined}
+      data-sizing={data.liveWidth !== undefined}
+      style={{ width: data.liveWidth ?? cardWidth(block, data, data.limits) }}
       data-child={data.child}
       data-selected={selected}
       data-editing={editing}

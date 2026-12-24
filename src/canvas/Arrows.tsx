@@ -12,6 +12,7 @@ import type { AnswerLink } from './AnswerScope'
 import type { Arrow, Group } from '../board-document'
 import type { FrameNode } from './Groups'
 import type { CanvasNode } from './BlockNode'
+import { isIndented } from './cardWidth'
 
 // React Flow replaces the estimated anchors with DOM measurements on resize.
 // Cards can start connections. Frames only anchor existing ones.
@@ -299,15 +300,15 @@ export function arrowEdges(
     const destinationNode = byId.get(to)
     const source = originNode?.node
     const target = destinationNode?.node
-    // Older boards saved an explicit width for indented answers.
+    // Older boards saved an explicit width for indented answers. A part
+    // the owner has widened since is an ordinary card and takes no elbow.
     // A child shares the gutter down its parent's left edge. A second
     // root needs the space outside the column to get around the first root.
     let elbow: { x: number; turn?: number; side?: Position } | RowDetour | undefined
     if (
       source?.type === 'block' &&
       target?.type === 'block' &&
-      target.data.stacked &&
-      target.data.block.width
+      isIndented(target.data.block, target.data.stacked, target.data.limits)
     ) {
       const runId = target.data.block.runId
       const head = runId && heads.get(runId)

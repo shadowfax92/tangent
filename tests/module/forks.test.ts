@@ -152,14 +152,15 @@ test.each(agentIds)(
     expect(calls[0]?.prompt.startsWith(`${skill}\n`)).toBe(true)
     const open = vi.spyOn(transport, 'open')
     let current = parent
-    for (const [part, id] of [
-      [ridge, 'steep'],
-      [valley, 'long'],
+    for (const [part, id, message] of [
+      [ridge, 'steep', 'Ridge'],
+      [valley, 'long', 'Valley'],
     ] as const) {
       current = await run(reply(current, id, part.blockId), id, id, transport)
       expect(calls.at(-1)).toEqual({
         history: [{ prompt: calls[0]?.prompt, answer: 'Compared both routes.' }],
         prompt: [
+          JSON.stringify({ id: 3, type: 'ai', message }),
           JSON.stringify({ id: 4, type: 'user', message: id }),
           instructions,
           footer(id, 4),
@@ -221,6 +222,55 @@ test.each(agentIds)(
     ])
   },
 )
+
+test('cards linked straight to the prompt share a save but anchor their own follow-ups', async () => {
+  const { board, run, directory, footer } = workspace()
+  const calls: { prompt: string; forkFrom?: string }[] = []
+  const transport = scripted(({ forkFrom }, prompt) => {
+    calls.push({ prompt, forkFrom })
+    if (calls.length === 1) {
+      const out = join(directory, 'runs', 'parent', 'out')
+      const blocks = [
+        { id: 'a', text: 'Ridge' },
+        { id: 'b', title: 'Valley', text: 'Gentle slopes', files: ['map.svg'] },
+      ]
+      writeFileSync(join(out, 'answer.json'), JSON.stringify({ blocks }))
+      writeFileSync(join(out, 'map.svg'), '<svg/>')
+    }
+    return [{ text: 'Done' }]
+  })
+  const parent = await run(board, note.id, 'parent', transport)
+  const save = parent.runs[0]?.sessionId
+  const map = parent.blocks[2]?.files[0]
+  if (!save || !map) throw new Error('Missing sibling answer or map')
+  const first = await run(reply(parent, 'how'), 'how', 'first', transport)
+  const via = reply(first, 'context', 'answer-parent.1')
+  await run(reply(via, 'more', 'context'), 'more', 'second', transport)
+  expect(calls.slice(1)).toEqual([
+    {
+      forkFrom: save,
+      prompt: [
+        '{"id":2,"type":"ai","message":"Ridge"}',
+        '{"id":3,"type":"user","message":"how"}',
+        footer('first', 3),
+      ].join('\n'),
+    },
+    {
+      forkFrom: save,
+      prompt: [
+        JSON.stringify({
+          id: 2,
+          type: 'ai',
+          message: 'Valley\nGentle slopes',
+          references: { attachments: [join(directory, map.path)] },
+        }),
+        '{"id":3,"type":"user","message":"context"}',
+        '{"id":4,"type":"user","message":"more"}',
+        footer('second', 4),
+      ].join('\n'),
+    },
+  ])
+})
 
 test('a lost save switches the live card and recovered record to fresh, sending the complete path once', async () => {
   const { board, run, events } = workspace()
@@ -573,7 +623,9 @@ test('a nested twelve-card answer sends exact fork and fresh bytes, including an
   const fork = await run(whole, 'next', 'fork', transport)
   expect(fork.runs.at(-1)).toMatchObject({ start: 'continued', parentRunId: 'parent' })
   expect(fork.runs.at(-1)?.inputs).toHaveLength(14)
-  expect(calls.at(-1)).toBe([...suffix, footer('fork', 14)].join('\n'))
+  expect(calls.at(-1)).toBe(
+    ['{"id":2,"type":"ai","message":"Itinerary"}', ...suffix, footer('fork', 14)].join('\n'),
+  )
   const other = await run(fork, 'next', 'other', transport, 'claude')
   expect(other.runs.at(-1)?.startReason).toBe('different agent')
   expect(calls.at(-1)).toBe(fresh('other'))

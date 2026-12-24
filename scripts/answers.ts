@@ -1,6 +1,7 @@
 /** Opt-in, fresh board runs through the production runner. Only the shape,
  * word counts and synthetic attachment names leave the temporary board. */
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Agent } from '../src/agents'
 import { apply } from '../src/board-document'
 import type { BoardStore } from '../src/board-store'
@@ -9,13 +10,15 @@ import type { Transport } from '../src/runner/transport'
 
 export const probes = {
   plain: 'What is a bookmark in a book?',
-  compare: 'Compare three ways to arrange six squares on a page and show it.',
+  compare: 'Compare three ways to arrange six squares on a page and show them in an image.',
+  breakdown: 'Compare three ways to arrange six squares on a page. Break it down.',
 }
+export type Probe = keyof typeof probes
 
 export async function checkAnswer(
   agent: Agent,
   profile: string,
-  kind: keyof typeof probes,
+  kind: Probe,
   store: BoardStore,
   transport: Transport,
 ) {
@@ -60,33 +63,24 @@ export async function checkAnswer(
   const blocks = apply(board, { type: 'finishRun', result, position }).board.blocks.slice(1)
   const words = blocks.map(({ title, text }) => [title, text].join(' ').match(/\S+/g)?.length ?? 0)
   const files = blocks.flatMap((block) => block.files)
-  const visual = files.some(
+  const image = files.some(
     (file) =>
-      (file.mediaType === 'text/html' || file.mediaType.startsWith('image/')) &&
+      file.mediaType.startsWith('image/') &&
       statSync(store.assetPath(board.id, file.path)).size > 0,
   )
+  // The runner also returns a block for plain text with attachments. Check
+  // the temporary output to catch a manifest that produced only one card.
+  const manifest = existsSync(join(snapshot.directory, 'runs', runId, 'out', 'answer.json'))
+  const single = !manifest && words.length === 1 && !!words[0] && words[0] <= 400
   const valid =
     !result.warning &&
-    (kind === 'plain'
-      ? words.length === 1 && !!words[0] && words[0] <= 200
-      : blocks.length >= 2 && visual)
+    (kind === 'breakdown' ? blocks.length >= 2 : single && (kind === 'plain' || image))
   const form = result.warning
     ? 'fallback'
-    : blocks.length > 1
+    : manifest
       ? 'answer.json'
       : files.length
         ? 'text + files'
         : 'text'
-  console.log(
-    valid ? 'PASS' : 'MISS',
-    agent,
-    profile,
-    kind,
-    JSON.stringify({
-      form,
-      words,
-      files: files.map((file) => file.name),
-    }),
-  )
-  if (!valid) process.exitCode = 1
+  return { valid, form, words, files: files.map((file) => file.name) }
 }
